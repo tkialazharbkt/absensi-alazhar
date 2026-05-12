@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Absensi Digital TK Islam Al-Azhar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f0fdf4; }
+        .glass-morphism {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .status-late { color: #ef4444; animation: pulse-red 2s infinite; font-weight: 900; }
+        .status-ontime { color: #22c55e; font-weight: 900; }
+        @keyframes pulse-red {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+
+    <div class="max-w-4xl mx-auto">
+        <!-- Header Section -->
+        <header class="glass-morphism rounded-3xl p-6 mb-6 shadow-xl flex flex-col md:flex-row items-center justify-between gap-4 text-center border border-green-100">
+            <img src="https://iili.io/FlKrNIV.jpg" alt="Logo Al-Azhar" class="h-20 w-auto object-contain rounded-lg">
+            <div class="flex-1">
+                <h1 class="text-2xl md:text-3xl font-black text-green-900 leading-tight">ABSENSI DIGITAL</h1>
+                <h2 class="text-lg md:text-xl font-bold text-green-700 uppercase tracking-wide">TK Islam Al-Azhar</h2>
+            </div>
+            <img src="https://iili.io/KOw2utt.jpg" alt="Logo Bukittinggi" class="h-20 w-auto object-contain rounded-lg">
+        </header>
+
+        <!-- Time & Date Widget -->
+        <div class="glass-morphism rounded-2xl p-6 mb-6 shadow-lg text-center border-b-8 border-green-600">
+            <div id="currentDate" class="text-xl font-semibold text-gray-600 mb-1"></div>
+            <div id="currentTime" class="text-5xl font-black text-green-600 tracking-tighter">00:00:00 WIB</div>
+        </div>
+
+        <!-- Main Card -->
+        <main class="glass-morphism rounded-3xl p-8 shadow-2xl border border-white">
+            <div class="mb-8">
+                <label class="block text-gray-800 font-black mb-3 text-lg uppercase tracking-wider">Pilih Identitas Anda:</label>
+                <select id="userSelect" class="w-full p-5 border-4 border-green-100 rounded-2xl focus:border-green-500 focus:outline-none text-xl font-bold transition-all appearance-none bg-white">
+                    <option value="">-- Sentuh untuk Mencari Nama --</option>
+                </select>
+            </div>
+
+            <!-- Staf Info Card -->
+            <div id="userInfo" class="hidden mb-8 p-6 bg-green-50 rounded-2xl border-2 border-green-200 shadow-inner">
+                <div class="flex flex-col md:flex-row justify-between items-center gap-6">
+                    <div class="text-center md:text-left">
+                        <p class="text-xs text-green-600 uppercase font-black tracking-widest mb-1">Jabatan Sekarang</p>
+                        <p id="displayJabatan" class="text-2xl font-black text-gray-800 leading-none">-</p>
+                    </div>
+                    <div class="text-center md:text-right bg-white p-4 rounded-2xl shadow-sm border border-green-100 min-w-[180px]">
+                        <p class="text-xs text-gray-400 uppercase font-black tracking-widest mb-1">Status Kehadiran</p>
+                        <p id="liveStatusText" class="text-2xl font-black uppercase">-</p>
+                    </div>
+                </div>
+                <div id="piketBadge" class="hidden mt-5 text-center p-3 bg-yellow-400 text-yellow-900 text-sm font-black rounded-xl border-2 border-yellow-500 uppercase tracking-tighter">
+                    ⚠️ ANDA BERTUGAS PIKET HARI INI (BATAS 07:10)
+                </div>
+            </div>
+
+            <button id="btnAbsen" onclick="prosesAbsen()" class="w-full bg-green-600 hover:bg-green-700 text-white font-black py-7 rounded-2xl shadow-2xl transform transition active:scale-95 text-3xl flex items-center justify-center gap-4">
+                <span id="btnIcon">📍</span> <span id="btnText">ABSEN SEKARANG</span>
+            </button>
+            
+            <div id="loadingStatus" class="hidden mt-6 text-center text-green-800 font-black text-lg animate-bounce">
+                MENCARI SINYAL GPS...
+            </div>
+
+            <div class="mt-8 grid grid-cols-1 gap-3">
+                <div class="p-4 bg-blue-50 rounded-xl border border-blue-100">
+                    <p class="text-center text-blue-700 text-xs font-bold uppercase tracking-widest leading-relaxed">
+                        TIPS HP: Jika GPS error, klik ikon 🔒 di bar alamat Chrome, <br>
+                        pilih "Izin" lalu nyalakan "Lokasi".
+                    </p>
+                </div>
+                <div id="browserWarning" class="hidden p-4 bg-orange-50 rounded-xl border border-orange-100">
+                    <p class="text-center text-orange-700 text-xs font-bold uppercase tracking-widest leading-relaxed">
+                        ⚠️ Deteksi: Anda tidak menggunakan Chrome. <br>
+                        Gunakan Google Chrome agar GPS berfungsi lancar.
+                    </p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Notification Modal -->
+    <div id="modal" class="fixed inset-0 bg-black/90 hidden flex items-center justify-center p-4 z-50 backdrop-blur-md">
+        <div id="modalBorder" class="bg-white rounded-[40px] p-10 max-w-sm w-full text-center shadow-2xl border-t-[16px]">
+            <div id="modalIcon" class="text-9xl mb-6"></div>
+            <h3 id="modalTitle" class="text-4xl font-black mb-3 text-gray-900 tracking-tighter"></h3>
+            <div id="modalMessage" class="text-gray-600 mb-10 text-xl font-bold leading-tight whitespace-pre-line"></div>
+            <button onclick="closeModal()" class="w-full bg-gray-900 text-white py-5 rounded-3xl font-black text-2xl hover:bg-black transition-all transform active:scale-90">MENGERTI</button>
+        </div>
+    </div>
+
+    <script>
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwfZITq1HwnbC6H2jFPV2X3oCrL3Bjzwo7ySaaATazCtX3vs0q6uxQWAr-wFgSDv0a9/exec"; 
+        const SCHOOL_COORDS = { lat: -0.29860490417254604, lng: 100.37501355079768 };
+        const MAX_DISTANCE_M = 100;
+
+        let staffData = [
+            { id: 1, nama: "FITRITA, S.Pd", jabatan: "Kepala Sekolah" },
+            { id: 2, nama: "DEWI FITRIANI, S. Pd.,Gr.", jabatan: "Guru Kelas / Wakepsek" },
+            { id: 3, nama: "FATMA ERLINA, S.Pd", jabatan: "Guru Kelas" },
+            { id: 4, nama: "RAHMIDA SYARIF,S.Pd", jabatan: "Guru Kelas" },
+            { id: 5, nama: "YULIA FITRI, S.Pd", jabatan: "Guru Kelas" },
+            { id: 6, nama: "NOVITA, S.Pd", jabatan: "Guru Kelas" },
+            { id: 7, nama: "RESI FEBRIDA SARI, S. Psi.,Gr.", jabatan: "Guru Kelas" },
+            { id: 8, nama: "HASNAH MARYAM, S. Pd", jabatan: "Guru Kelas" },
+            { id: 9, nama: "RAHMI FADHILA ARFI, S. Psi", jabatan: "TU / Operator" },
+            { id: 10, nama: "WIGA WAHYU, SE", jabatan: "Bendahara" },
+            { id: 11, nama: "MIFTAHUL JANNAH, S. Pd.,Gr.", jabatan: "Guru Kelas" },
+            { id: 12, nama: "HANNA SALSABILA, S. Pd", jabatan: "Guru Kelas" },
+            { id: 13, nama: "KHAIRATUL ILMI, S. Pd", jabatan: "Guru Kelas" },
+            { id: 14, nama: "RAHMI FITRI, S. Psi", jabatan: "Guru Kelas" },
+            { id: 15, nama: "PUTRITAR YULIA, S. Pd", jabatan: "Guru Kelas" },
+            { id: 16, nama: "TRI NOVIRA, S. Ag", jabatan: "Guru Kelas" },
+            { id: 17, nama: "SOVIA SUSANTI, S. Pd", jabatan: "Guru Kelas" },
+            { id: 18, nama: "HARYENDO", jabatan: "Karyawan" },
+            { id: 20, nama: "ERIKA JUITA", jabatan: "Karyawan" },
+            { id: 21, nama: "LOLITA NOVIANTI", jabatan: "Karyawan" }
+        ];
+
+        let jadwalPiket = {
+            "Senin": ["FATMA ERLINA, S.Pd", "KHAIRATUL ILMI, S. Pd", "SOVIA SUSANTI, S. Pd"],
+            "Selasa": ["YULIA FITRI, S.Pd", "TRI NOVIRA, S. Ag", "DEWI FITRIANI, S. Pd.,Gr."],
+            "Rabu": ["NOVITA, S.Pd", "HANNA SALSABILA, S. Pd", "PUTRITAR YULIA, S. Pd"],
+            "Kamis": ["FITRITA, S.Pd", "RAHMIDA SYARIF,S.Pd", "HASNAH MARYAM, S. Pd"],
+            "Jumat": ["RESI FEBRIDA SARI, S. Psi.,Gr.", "MIFTAHUL JANNAH, S. Pd.,Gr.", "RAHMI FITRI, S. Psi"]
+        };
+
+        function updateClock() {
+            const now = new Date();
+            const fmtD = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Asia/Jakarta' };
+            const fmtT = { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' };
+            
+            document.getElementById('currentDate').textContent = now.toLocaleDateString('id-ID', fmtD);
+            document.getElementById('currentTime').textContent = now.toLocaleTimeString('id-ID', fmtT) + " WIB";
+            
+            const userId = document.getElementById('userSelect').value;
+            if(userId) updateLiveStatus(userId);
+        }
+        setInterval(updateClock, 1000);
+
+        function initApp() {
+            const isChrome = /Chrome/.test(navigator.userAgent) && /Google Inc/.test(navigator.vendor);
+            if (!isChrome) {
+                document.getElementById('browserWarning').classList.remove('hidden');
+            }
+
+            const select = document.getElementById('userSelect');
+            staffData.sort((a,b) => a.nama.localeCompare(b.nama)).forEach(u => {
+                const opt = document.createElement('option');
+                opt.value = u.id;
+                opt.textContent = u.nama;
+                select.appendChild(opt);
+            });
+        }
+
+        // Fungsi mendapatkan waktu Jakarta yang akurat untuk perbandingan
+        function getJakartaTimeObject() {
+            const now = new Date();
+            const formatter = new Intl.DateTimeFormat('id-ID', {
+                hour: '2-digit', minute: '2-digit',
+                hour12: false, timeZone: 'Asia/Jakarta'
+            });
+            const parts = formatter.formatToParts(now);
+            const h = parseInt(parts.find(p => p.type === 'hour').value);
+            const m = parseInt(parts.find(p => p.type === 'minute').value);
+            return { h, m, totalMinutes: (h * 60) + m, string: `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}` };
+        }
+
+        function checkLateStatus(user, hariNama) {
+            const timeObj = getJakartaTimeObject();
+            const currentMin = timeObj.totalMinutes;
+            
+            let limitMin = 0;
+            let limitStr = "";
+
+            if (user.nama.toUpperCase().includes("WIGA WAHYU")) {
+                limitMin = 8 * 60; // 08:00
+                limitStr = "08:00";
+            } else if (user.jabatan.toUpperCase().includes("KARYAWAN")) {
+                limitMin = 6 * 60 + 30; // 06:30
+                limitStr = "06:30";
+            } else {
+                const isPiket = (jadwalPiket[hariNama] || []).some(p => user.nama.trim().toUpperCase() === p.trim().toUpperCase());
+                if (isPiket) {
+                    limitMin = 7 * 60 + 10; // 07:10
+                    limitStr = "07:10 (Piket)";
+                } else {
+                    limitMin = 7 * 60 + 20; // 07:20
+                    limitStr = "07:20";
+                }
+            }
+            
+            return { 
+                isLate: currentMin > limitMin, 
+                limit: limitStr, 
+                current: timeObj.string 
+            };
+        }
+
+        function updateLiveStatus(userId) {
+            const user = staffData.find(u => u.id == userId);
+            const statusEl = document.getElementById('liveStatusText');
+            if(!user) return;
+
+            const hariIni = new Date().toLocaleDateString('id-ID', { weekday: 'long' });
+            const res = checkLateStatus(user, hariIni);
+            
+            if(res.isLate) {
+                statusEl.textContent = "TERLAMBAT";
+                statusEl.className = "text-2xl font-black uppercase status-late";
+            } else {
+                statusEl.textContent = "TEPAT WAKTU";
+                statusEl.className = "text-2xl font-black uppercase status-ontime";
+            }
+        }
+
+        document.getElementById('userSelect').addEventListener('change', function(e) {
+            const user = staffData.find(u => u.id == e.target.value);
+            const badge = document.getElementById('piketBadge');
+            if(user) {
+                document.getElementById('userInfo').classList.remove('hidden');
+                document.getElementById('displayJabatan').textContent = user.jabatan;
+                
+                const hariIni = new Date().toLocaleDateString('id-ID', { weekday: 'long' });
+                const isPiket = (jadwalPiket[hariIni] || []).some(p => user.nama.trim().toUpperCase() === p.trim().toUpperCase());
+                isPiket ? badge.classList.remove('hidden') : badge.classList.add('hidden');
+                
+                // Pastikan status langsung update begitu nama dipilih
+                updateLiveStatus(user.id);
+            } else {
+                document.getElementById('userInfo').classList.add('hidden');
+            }
+        });
+
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371e3;
+            const dLat = (lat2-lat1) * Math.PI/180;
+            const dLon = (lon2-lon1) * Math.PI/180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(lat1*Math.PI/180) * Math.cos(lat2*Math.PI/180) * Math.sin(dLon/2) * Math.sin(dLon/2);
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        }
+
+        async function prosesAbsen() {
+            const userId = document.getElementById('userSelect').value;
+            if (!userId) return showModal("❌", "PILIH NAMA", "Silakan pilih nama Anda terlebih dahulu!", "#ef4444");
+
+            const btn = document.getElementById('btnAbsen');
+            const loading = document.getElementById('loadingStatus');
+            btn.disabled = true;
+            btn.classList.add('opacity-50');
+            loading.classList.remove('hidden');
+
+            const geoOptions = {
+                enableHighAccuracy: true,
+                timeout: 20000, 
+                maximumAge: 0
+            };
+
+            navigator.geolocation.getCurrentPosition(
+                async (pos) => {
+                    const lat = pos.coords.latitude;
+                    const lng = pos.coords.longitude;
+                    const dist = calculateDistance(lat, lng, SCHOOL_COORDS.lat, SCHOOL_COORDS.lng);
+                    
+                    const user = staffData.find(u => u.id == userId);
+                    const hariNama = new Date().toLocaleDateString('id-ID', { weekday: 'long' });
+                    const check = checkLateStatus(user, hariNama);
+
+                    if (dist > MAX_DISTANCE_M) {
+                        resetUI();
+                        return showModal("📍", "JARAK JAUH", `Gagal! Anda berada ${Math.round(dist)}m dari sekolah.`, "#ef4444");
+                    }
+
+                    try {
+                        await fetch(SCRIPT_URL, {
+                            method: "POST",
+                            mode: "no-cors",
+                            body: JSON.stringify({
+                                tanggal: new Date().toLocaleDateString('id-ID'),
+                                nama: user.nama,
+                                status: check.isLate ? "TERLAMBAT" : "TEPAT WAKTU",
+                                waktu: check.current,
+                                jarak: Math.round(dist) + " meter"
+                            })
+                        });
+                        
+                        resetUI();
+                        if (check.isLate) {
+                            showModal("⚠️", "TERLAMBAT", `Data terkirim!\n\nJam: ${check.current}\nBatas: ${check.limit}\nStatus: TERLAMBAT`, "#ef4444");
+                        } else {
+                            showModal("✅", "BERHASIL", `Absen berhasil!\nJam: ${check.current}\nStatus: TEPAT WAKTU`, "#22c55e");
+                        }
+                    } catch (e) {
+                        resetUI();
+                        showModal("🔌", "KONEKSI", "Gagal mengirim data. Cek internet Anda.", "#6b7280");
+                    }
+                },
+                (error) => {
+                    resetUI();
+                    let errorMsg = "Gagal mendeteksi lokasi.";
+                    if (error.code === 1) errorMsg = "Izin lokasi ditolak. Buka pengaturan Chrome, nyalakan 'Lokasi' untuk situs ini.";
+                    if (error.code === 2) errorMsg = "GPS HP lemah. Pastikan GPS aktif di menu HP dan cobalah di area terbuka.";
+                    if (error.code === 3) errorMsg = "Pencarian lokasi terlalu lama. Coba muat ulang halaman.";
+                    
+                    showModal("🛰️", "GPS BERMASALAH", errorMsg, "#ef4444");
+                },
+                geoOptions
+            );
+        }
+
+        function resetUI() {
+            const btn = document.getElementById('btnAbsen');
+            const loading = document.getElementById('loadingStatus');
+            btn.disabled = false;
+            btn.classList.remove('opacity-50');
+            loading.classList.add('hidden');
+        }
+
+        function showModal(icon, title, msg, color = "#16a34a") {
+            document.getElementById('modalIcon').textContent = icon;
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalMessage').textContent = msg;
+            document.getElementById('modalBorder').style.borderTopColor = color;
+            document.getElementById('modal').classList.remove('hidden');
+        }
+
+        function closeModal() { document.getElementById('modal').classList.add('hidden'); }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
